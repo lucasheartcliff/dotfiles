@@ -67,7 +67,7 @@ def test_dry_run_prints_diff(args, capsys):
 
 
 def test_check_warns_when_claude_md_unmanaged(args, tmp_path, capsys):
-    base, out = args
+    base, _ = args
     (tmp_path / "CLAUDE.md").write_text("meu CLAUDE.md\n", encoding="utf-8")
     assert main(base + ["--check"]) == 0
     printed = capsys.readouterr().out
@@ -87,7 +87,7 @@ def test_manual_adopts_unmanaged_claude_md(args, tmp_path, capsys):
 
 def test_check_unexpected_error_warns_exit_0(args, monkeypatch, capsys):
     base, _ = args
-    import team_sync.cli as cli
+    from team_sync import cli
 
     def boom(*a, **k):
         raise RuntimeError("falha inesperada")

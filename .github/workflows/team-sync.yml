@@ -1,0 +1,54 @@
+name: team-sync
+
+on:
+  push:
+    branches: [master]
+    paths: ["claude/**", ".github/workflows/team-sync.yml"]
+  pull_request:
+    branches: [master]
+    paths: ["claude/**", ".github/workflows/team-sync.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: claude/.claude/skills/team-sync
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Ruff
+        run: uvx ruff check .
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Pytest
+        run: uv run --python 3.12 --with pytest --with pyyaml pytest -q
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: pip-audit
+        run: echo "pyyaml>=6" > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt

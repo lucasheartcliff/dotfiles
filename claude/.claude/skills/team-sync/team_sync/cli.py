@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result = sync(args.vault, args.out, force=not args.check, dry_run=args.dry_run)
         warning = _sync_claude_md(args, result)
-    except Exception as exc:  # noqa: BLE001 — the session hook must never crash
+    except Exception as exc:  # the session hook must never crash
         if not args.check and not isinstance(exc, (ValidationError, OwnershipError, VaultNotFound, OSError)):
             raise
         problems = exc.problems if isinstance(exc, ValidationError) else [str(exc)]

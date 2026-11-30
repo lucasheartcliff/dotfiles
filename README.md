@@ -11,6 +11,7 @@ Declarative Linux workstation setup built around Nix Home Manager, Fish, Neovim,
 - Git, delta, lazygit, fzf, Starship, direnv, and Tmux.
 - Stowed app configs for Neovim, Kitty, Terminator, and Tmux.
 - Optional Codex and Claude Code CLI installation through a separate script.
+- Claude Code skills in the `claude/` Stow package — e.g. [`team-sync`](claude/.claude/skills/team-sync/README.md), which generates `~/.claude/agents` and `~/.claude/CLAUDE.md` from the Obsidian vault.
 
 ## Install
 
