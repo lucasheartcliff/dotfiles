@@ -98,3 +98,12 @@ def test_validation_error_keeps_previous_agents_and_state(fixture_vault, out):
         sync(fixture_vault, out)
     assert (out / ".team-sync-state.json").read_text() == state_before
     assert (out / "qa.md").exists()
+
+
+def test_missing_vault_raises_and_keeps_agents(fixture_vault, out, tmp_path):
+    from team_sync.sync import VaultNotFound
+
+    sync(fixture_vault, out)
+    with pytest.raises(VaultNotFound):
+        sync(tmp_path / "nao-montado", out, force=True)
+    assert sorted(p.name for p in out.glob("*.md")) == ["frontend.md", "qa.md"]
