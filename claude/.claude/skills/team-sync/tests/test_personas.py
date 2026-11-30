@@ -83,3 +83,24 @@ def test_persona_with_invalid_frontmatter_is_reported(fixture_vault):
     with pytest.raises(ValidationError) as exc:
         load_personas(fixture_vault)
     assert any(p.startswith("Equipe/Quebrada: frontmatter inválido") for p in exc.value.problems)
+
+
+def test_tools_as_comma_string_is_split(fixture_vault):
+    fe = fixture_vault / "Equipe/Frontend.md"
+    fe.write_text(fe.read_text(encoding="utf-8").replace("tools: [Read, Edit, Write]", "tools: Read, Grep"), encoding="utf-8")
+    frontend = load_personas(fixture_vault)[0]
+    assert frontend.tools == ["Read", "Grep"]
+
+
+def test_single_link_string_is_accepted(fixture_vault):
+    qa = fixture_vault / "Equipe/QA.md"
+    qa.write_text(qa.read_text(encoding="utf-8").replace('normativas:\n  - "[[Normativas/QA]]"', 'normativas: "[[Normativas/QA]]"'), encoding="utf-8")
+    assert load_personas(fixture_vault)[1].normativas == ["Normativas/QA"]
+
+
+def test_tools_of_wrong_type_is_reported(fixture_vault):
+    fe = fixture_vault / "Equipe/Frontend.md"
+    fe.write_text(fe.read_text(encoding="utf-8").replace("tools: [Read, Edit, Write]", "tools: {a: 1}"), encoding="utf-8")
+    with pytest.raises(ValidationError) as exc:
+        load_personas(fixture_vault)
+    assert any("Equipe/Frontend: 'tools' deve ser lista ou texto" in p for p in exc.value.problems)

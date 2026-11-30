@@ -51,11 +51,12 @@ def vault_hash(vault: Path) -> str:
 
 
 def is_generated(path: Path) -> bool:
-    """True when ``path`` carries the team-sync ownership marker."""
+    """True when a line of ``path`` starts with the team-sync ownership marker."""
     try:
-        return MARKER_PREFIX in path.read_text(encoding="utf-8")
+        lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return False
+    return any(line.startswith(MARKER_PREFIX) for line in lines)
 
 
 def sync(vault: Path, out: Path, *, force: bool = False, dry_run: bool = False) -> SyncResult:
@@ -76,15 +77,19 @@ def sync(vault: Path, out: Path, *, force: bool = False, dry_run: bool = False) 
         raise VaultNotFound(f"vault não encontrado em {vault}")
     current_hash = vault_hash(vault)
     state_path = out / STATE_FILE
-    if not force and _saved_hash(state_path) == current_hash:
+    state = _load_state(state_path)
+    if not force and state.get("hash") == current_hash:
         return SyncResult(changed=False)
 
     rendered = {p.agent_name: render_agent(p, vault) for p in load_personas(vault)}
     _guard_ownership(out, rendered)
     written = [name for name, text in rendered.items() if _read(out / f"{name}.md") != text]
+    # Only names this tool recorded as written may be removed: a user's copy of a
+    # generated agent also carries the marker and must survive.
     removed = sorted(
-        p.stem for p in out.glob("*.md") if p.stem not in rendered and is_generated(p)
-    ) if out.exists() else []
+        name for name in state.get("agents", [])
+        if name not in rendered and is_generated(out / f"{name}.md")
+    )
     diff = _diff(out, rendered, written, removed)
 
     if not dry_run:
@@ -92,16 +97,17 @@ def sync(vault: Path, out: Path, *, force: bool = False, dry_run: bool = False) 
         for name in written:
             atomic_write(out / f"{name}.md", rendered[name])
         for name in removed:
-            (out / f"{name}.md").unlink()
+            (out / f"{name}.md").unlink(missing_ok=True)
         atomic_write(state_path, json.dumps({"hash": current_hash, "agents": sorted(rendered)}) + "\n")
     return SyncResult(changed=True, written=sorted(written), removed=removed, diff=diff)
 
 
-def _saved_hash(state_path: Path) -> str | None:
+def _load_state(state_path: Path) -> dict:
     try:
-        return json.loads(state_path.read_text(encoding="utf-8")).get("hash")
+        state = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return None
+        return {}
+    return state if isinstance(state, dict) else {}
 
 
 def _guard_ownership(out: Path, rendered: dict[str, str]) -> None:

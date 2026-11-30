@@ -91,9 +91,10 @@ def _to_persona(note: Note, index: VaultIndex, problems: list[str]) -> Persona |
     model = fm.get("model", "inherit")
     if model not in MODELS:
         problems.append(f"{src}: model '{model}' inválido (use {', '.join(sorted(MODELS))})")
-    normativas = _resolve_all(src, fm.get("normativas") or [], index, problems)
-    processos = _resolve_all(src, fm.get("processos") or [], index, problems)
-    if missing or status not in STATUSES:
+    tools = _as_list(src, "tools", fm.get("tools"), problems, split_commas=True)
+    normativas = _resolve_all(src, _as_list(src, "normativas", fm.get("normativas"), problems), index, problems)
+    processos = _resolve_all(src, _as_list(src, "processos", fm.get("processos"), problems), index, problems)
+    if missing or status not in STATUSES or tools is None:
         return None
     return Persona(
         source=src,
@@ -101,16 +102,30 @@ def _to_persona(note: Note, index: VaultIndex, problems: list[str]) -> Persona |
         agent_name=str(name),
         description=str(fm["description"]),
         model=str(model),
-        tools=list(fm["tools"]) if fm.get("tools") else None,
+        tools=tools or None,
         normativas=normativas,
         processos=processos,
         body=note.body,
     )
 
 
-def _resolve_all(src: str, links: list, index: VaultIndex, problems: list[str]) -> list[str]:
+def _as_list(src: str, key: str, value, problems: list[str], *, split_commas: bool = False) -> list[str] | None:
+    """Normalize a frontmatter list field; a plain string is one item (or
+    comma-separated items when ``split_commas``). Returns ``None`` and records
+    a problem for any other type."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(item) for item in value]
+    if isinstance(value, str):
+        return [part.strip() for part in value.split(",") if part.strip()] if split_commas else [value]
+    problems.append(f"{src}: '{key}' deve ser lista ou texto")
+    return None
+
+
+def _resolve_all(src: str, links: list | None, index: VaultIndex, problems: list[str]) -> list[str]:
     resolved = []
-    for link in links:
+    for link in links or []:
         try:
             resolved.append(index.resolve(str(link)))
         except LinkError as exc:
@@ -135,7 +150,7 @@ def _check_process_reciprocity(
     process_agents: dict[str, set[str]] = {}
     for path in sorted((vault / PROCESS_DIR).glob("*.md")):
         relpath = f"{PROCESS_DIR}/{path.stem}"
-        agents = read_note(vault, relpath).frontmatter.get("agentes") or []
+        agents = _as_list(relpath, "agentes", read_note(vault, relpath).frontmatter.get("agentes"), problems)
         process_agents[relpath] = set(_resolve_all(relpath, agents, index, problems))
     for persona in personas:
         for process in persona.processos:

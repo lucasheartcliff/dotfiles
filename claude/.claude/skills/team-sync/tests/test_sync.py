@@ -107,3 +107,22 @@ def test_missing_vault_raises_and_keeps_agents(fixture_vault, out, tmp_path):
     with pytest.raises(VaultNotFound):
         sync(tmp_path / "nao-montado", out, force=True)
     assert sorted(p.name for p in out.glob("*.md")) == ["frontend.md", "qa.md"]
+
+
+def test_user_copy_of_generated_agent_is_never_removed(fixture_vault, out):
+    sync(fixture_vault, out)
+    copy = out / "my-frontend.md"
+    copy.write_text((out / "frontend.md").read_text(encoding="utf-8") + "minha regra\n", encoding="utf-8")
+    note = fixture_vault / "Normativas/QA.md"
+    note.write_text(note.read_text(encoding="utf-8") + "- [x] nova\n", encoding="utf-8")
+    result = sync(fixture_vault, out)
+    assert "my-frontend" not in result.removed
+    assert copy.read_text(encoding="utf-8").endswith("minha regra\n")
+
+
+def test_file_quoting_marker_mid_text_is_not_generated(tmp_path):
+    from team_sync.sync import is_generated
+
+    f = tmp_path / "x.md"
+    f.write_text("---\nname: x\n---\nnota: <!-- gerado por team-sync a partir de y.md -->\n", encoding="utf-8")
+    assert not is_generated(f)
