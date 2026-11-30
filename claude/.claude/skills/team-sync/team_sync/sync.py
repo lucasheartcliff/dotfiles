@@ -90,10 +90,10 @@ def sync(vault: Path, out: Path, *, force: bool = False, dry_run: bool = False) 
     if not dry_run:
         out.mkdir(parents=True, exist_ok=True)
         for name in written:
-            _atomic_write(out / f"{name}.md", rendered[name])
+            atomic_write(out / f"{name}.md", rendered[name])
         for name in removed:
             (out / f"{name}.md").unlink()
-        _atomic_write(state_path, json.dumps({"hash": current_hash, "agents": sorted(rendered)}) + "\n")
+        atomic_write(state_path, json.dumps({"hash": current_hash, "agents": sorted(rendered)}) + "\n")
     return SyncResult(changed=True, written=sorted(written), removed=removed, diff=diff)
 
 
@@ -127,8 +127,10 @@ def _diff(out: Path, rendered: dict[str, str], written: list[str], removed: list
     return "".join(chunks)
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
+    """Write ``text`` to ``path`` via a temp file + rename (mode 644)."""
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
+    os.chmod(tmp, 0o644)
     os.replace(tmp, path)

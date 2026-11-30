@@ -47,3 +47,13 @@ def test_index_ignores_hidden_and_trash(fixture_vault):
     (fixture_vault / ".trash" / "Fantasma.md").write_text("x", encoding="utf-8")
     with pytest.raises(LinkError, match="não encontrado"):
         VaultIndex(fixture_vault).resolve("Fantasma")
+
+
+def test_read_note_invalid_frontmatter_keeps_body(fixture_vault):
+    (fixture_vault / "Normativas/Modelo.md").write_text(
+        "---\ntitle: \"{{Área}}\"\ndate: {{date}}\n---\n\n## Corpo\n", encoding="utf-8"
+    )
+    note = read_note(fixture_vault, "Normativas/Modelo")
+    assert note.frontmatter == {}
+    assert note.frontmatter_error is not None
+    assert note.body == "\n## Corpo\n"

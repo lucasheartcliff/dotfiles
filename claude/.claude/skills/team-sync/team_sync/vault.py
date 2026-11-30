@@ -25,11 +25,14 @@ class Note:
         relpath: POSIX path relative to the vault, without ``.md``.
         frontmatter: Parsed YAML frontmatter (empty when absent).
         body: Text after the frontmatter, with LF line endings.
+        frontmatter_error: Why the frontmatter could not be parsed (e.g.
+            template placeholders like ``{{date}}``); ``None`` when valid.
     """
 
     relpath: str
     frontmatter: dict = field(hash=False)
     body: str
+    frontmatter_error: str | None = None
 
 
 def normalize_text(raw: bytes) -> str:
@@ -40,16 +43,24 @@ def normalize_text(raw: bytes) -> str:
 def read_note(vault: Path, relpath: str) -> Note:
     """Read ``<vault>/<relpath>.md`` and split its YAML frontmatter.
 
+    Invalid YAML never raises: the body is still returned and the error is
+    kept in ``frontmatter_error`` so callers decide whether it matters.
+
     Raises:
         FileNotFoundError: when the note does not exist.
-        yaml.YAMLError: when the frontmatter is not valid YAML.
     """
     text = normalize_text((vault / f"{relpath}.md").read_bytes())
     match = _FRONTMATTER.match(text)
     if not match:
         return Note(relpath, {}, text)
-    frontmatter = yaml.safe_load(match.group(1)) or {}
-    return Note(relpath, frontmatter, text[match.end():])
+    body = text[match.end():]
+    try:
+        frontmatter = yaml.safe_load(match.group(1)) or {}
+    except yaml.YAMLError as exc:
+        return Note(relpath, {}, body, frontmatter_error=str(exc).splitlines()[0])
+    if not isinstance(frontmatter, dict):
+        return Note(relpath, {}, body, frontmatter_error="frontmatter não é um mapa")
+    return Note(relpath, frontmatter, body)
 
 
 def parse_link(raw: str) -> tuple[str, str]:

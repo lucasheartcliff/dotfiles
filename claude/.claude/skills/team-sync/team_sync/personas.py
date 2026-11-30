@@ -53,7 +53,7 @@ def load_personas(vault: Path) -> list[Persona]:
     problems: list[str] = []
     personas = [
         persona
-        for note in _persona_notes(vault)
+        for note in _persona_notes(vault, problems)
         if (persona := _to_persona(note, index, problems)) is not None
     ]
     _check_unique_names(personas, problems)
@@ -63,13 +63,15 @@ def load_personas(vault: Path) -> list[Persona]:
     return personas
 
 
-def _persona_notes(vault: Path) -> list[Note]:
+def _persona_notes(vault: Path, problems: list[str]) -> list[Note]:
     notes = []
     for path in sorted((vault / TEAM_DIR).glob("*.md")):
         if path.stem in SKIPPED:
             continue
         note = read_note(vault, f"{TEAM_DIR}/{path.stem}")
-        if note.frontmatter.get("type") == "persona":
+        if note.frontmatter_error:
+            problems.append(f"{note.relpath}: frontmatter inválido ({note.frontmatter_error})")
+        elif note.frontmatter.get("type") == "persona":
             notes.append(note)
     return notes
 

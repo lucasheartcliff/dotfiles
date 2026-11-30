@@ -76,3 +76,10 @@ def test_process_lists_persona_that_does_not_list_it(fixture_vault):
         "Equipe/Processos/Design de Telas lista Equipe/QA em 'agentes', mas a persona não lista o processo" in p
         for p in exc.value.problems
     )
+
+
+def test_persona_with_invalid_frontmatter_is_reported(fixture_vault):
+    _write(fixture_vault, "Equipe/Quebrada.md", "---\ntype: persona\ndate: {{date}}\n---\nx\n")
+    with pytest.raises(ValidationError) as exc:
+        load_personas(fixture_vault)
+    assert any(p.startswith("Equipe/Quebrada: frontmatter inválido") for p in exc.value.problems)

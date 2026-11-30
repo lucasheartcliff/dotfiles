@@ -59,3 +59,13 @@ def test_description_with_colon_is_valid_yaml(fixture_vault):
         "tools": "Read, Edit, Write",
         "model": "inherit",
     }
+
+
+def test_render_inlines_note_with_template_placeholders(fixture_vault):
+    (fixture_vault / "Normativas/Modelo.md").write_text(
+        "---\ndate: {{date}}\n---\n\n## Modelo\n- [x] regra\n", encoding="utf-8"
+    )
+    qa = fixture_vault / "Equipe/QA.md"
+    qa.write_text(qa.read_text(encoding="utf-8").replace('  - "[[Normativas/QA]]"\n', '  - "[[Normativas/QA]]"\n  - "[[Normativas/Modelo]]"\n'), encoding="utf-8")
+    rendered = render_agent(_persona(fixture_vault, "qa"), fixture_vault)
+    assert "## Normativas/Modelo\n\n### Modelo\n- [x] regra" in rendered
