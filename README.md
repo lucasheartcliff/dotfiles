@@ -66,7 +66,9 @@ dotfiles/
 ├── ubuntu.sh
 ├── stow-config.sh
 ├── scripts/
-│   └── install-ai-clis.sh
+│   ├── install-ai-clis.sh
+│   ├── install-ai-skills.sh
+│   └── tests/
 ├── home-manager/.config/home-manager/
 │   ├── home.nix
 │   └── modules/
@@ -128,6 +130,29 @@ codex login
 claude
 ```
 
+## Optional AI Skills
+
+Install the shared agent skills after the CLIs:
+
+```bash
+./scripts/install-ai-skills.sh
+```
+
+| Source | Agents | Use |
+|---|---|---|
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Codex | Planning interviews, domain modeling, module design, TDD, review, and debugging |
+| [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | Claude Code, Codex | Security review of a change, or a full audit |
+
+Claude Code gets the Matt Pocock skills from its plugin instead, so the script does not install them there:
+
+```bash
+claude plugin install mattpocock-skills@claude-plugins-official
+```
+
+Skills are instructions that agents follow, so the script pins each source to a reviewed commit. To upgrade, review the upstream changes, update the commit in the script, and run it again.
+
+For everyday work, ask `security-audit` to review a diff. A full audit can start dozens of agents and take hours.
+
 ## Neovim
 
 The Neovim config lives in `neovim/.config/nvim` and includes automated Kotlin/Android checks.
@@ -143,14 +168,20 @@ neovim/.config/nvim/tests/ci/kotlin_android_ci.sh
 Run syntax checks:
 
 ```bash
-bash -n bootstrap.sh stow-config.sh ubuntu.sh uninstall_nix.sh scripts/install-ai-clis.sh
+for script in *.sh scripts/*.sh scripts/tests/*.sh; do bash -n "$script"; done
+```
+
+Run the script tests:
+
+```bash
+./scripts/tests/install-ai-skills_test.sh
 ```
 
 Run ShellCheck:
 
 ```bash
 shellcheck -e SC1091 bootstrap.sh
-shellcheck stow-config.sh ubuntu.sh uninstall_nix.sh scripts/install-ai-clis.sh
+shellcheck stow-config.sh ubuntu.sh uninstall_nix.sh scripts/*.sh scripts/tests/*.sh
 ```
 
 Check Fish completions after applying Home Manager:

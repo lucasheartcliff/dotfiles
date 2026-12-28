@@ -46,11 +46,16 @@ jobs:
           bash -n ubuntu.sh
           bash -n uninstall_nix.sh
           bash -n scripts/install-ai-clis.sh
+          bash -n scripts/install-ai-skills.sh
+          bash -n scripts/tests/install-ai-skills_test.sh
 
       - name: ShellCheck
         run: |
           shellcheck -e SC1091 bootstrap.sh
-          shellcheck stow-config.sh ubuntu.sh uninstall_nix.sh scripts/install-ai-clis.sh
+          shellcheck stow-config.sh ubuntu.sh uninstall_nix.sh scripts/*.sh scripts/tests/*.sh
+
+      - name: Script tests
+        run: ./scripts/tests/install-ai-skills_test.sh
 
       - name: Stow smoke test
         env:
