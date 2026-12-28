@@ -142,6 +142,7 @@ Install the shared agent skills after the CLIs:
 |---|---|---|
 | [mattpocock/skills](https://github.com/mattpocock/skills) | Codex | Planning interviews, domain modeling, module design, TDD, review, and debugging |
 | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | Claude Code, Codex | Security review of a change, or a full audit |
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Claude Code, Codex | UI audit, critique, hardening, and polish |
 
 Claude Code gets the Matt Pocock skills from its plugin instead, so the script does not install them there:
 
@@ -152,6 +153,8 @@ claude plugin install mattpocock-skills@claude-plugins-official
 Skills are instructions that agents follow, so the script pins each source to a reviewed commit. To upgrade, review the upstream changes, update the commit in the script, and run it again.
 
 For everyday work, ask `security-audit` to review a diff. A full audit can start dozens of agents and take hours.
+
+Impeccable downloads an engine binary to `~/.impeccable`, verified against checksums pinned with the skill. The script turns off its usage data and does not install its edit hooks. New designs still fetch visual directions from impeccable.style; set `IMPECCABLE_OFFLINE=1` to block all its network access.
 
 ## Neovim
 

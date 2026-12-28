@@ -21,6 +21,7 @@ Usage: scripts/install-ai-skills.sh
 Installs third-party agent skills globally, pinned to reviewed commits:
   - mattpocock/skills                Codex only (Claude Code uses the plugin)
   - cloudflare/security-audit-skill  Claude Code and Codex
+  - pbakaus/impeccable               Claude Code and Codex, usage data off
 
 Safe to run again: it reinstalls the same pinned versions.
 
@@ -33,6 +34,7 @@ USAGE
 # reviewed before these commits are bumped.
 MATT_POCOCK_SOURCE="mattpocock/skills#558baad362af1352fb24c7998d758ba15ed8d581"
 SECURITY_AUDIT_SOURCE="cloudflare/security-audit-skill#ff8913ca900023b4b50b7d0db54fb9c321d7d29f"
+IMPECCABLE_SOURCE="pbakaus/impeccable#5b8a57f563a217cdae9328ffe7adaae972be7b5c"
 
 # grill-me and grill-with-docs call grilling and domain-modeling; tdd and
 # improve-codebase-architecture call codebase-design.
@@ -84,5 +86,11 @@ export DISABLE_TELEMETRY=1
 
 install_skills "$MATT_POCOCK_SOURCE" codex "${MATT_POCOCK_SKILLS[@]}"
 install_skills "$SECURITY_AUDIT_SOURCE" claude-code,codex security-audit
+install_skills "$IMPECCABLE_SOURCE" claude-code,codex impeccable
+
+# The first launcher run also downloads the engine binary, which the launcher
+# checks against the SHA-256 list pinned with the skill.
+log_info "Turning off Impeccable usage data"
+"$HOME/.agents/skills/impeccable/scripts/impeccable" telemetry off
 
 log_info "AI skills setup complete. Restart Claude Code and Codex to load them."
